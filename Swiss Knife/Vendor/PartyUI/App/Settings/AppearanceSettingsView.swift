@@ -14,12 +14,12 @@ enum AccentColorStore {
             .replacingOccurrences(of: "#", with: "")
 
         guard let value = UInt64(cleaned, radix: 16) else {
-            return Color(red: 10 / 255, green: 132 / 255, blue: 1)
+            return Color(red: 10.0 / 255.0, green: 132.0 / 255.0, blue: 1.0)
         }
 
-        let red = Double((value >> 16) & 0xFF) / 255
-        let green = Double((value >> 8) & 0xFF) / 255
-        let blue = Double(value & 0xFF) / 255
+        let red = Double((value >> 16) & 0xFF) / 255.0
+        let green = Double((value >> 8) & 0xFF) / 255.0
+        let blue = Double(value & 0xFF) / 255.0
 
         return Color(red: red, green: green, blue: blue)
     }
@@ -76,7 +76,16 @@ struct AppearanceSettingsView: View {
             Section {
                 HStack(spacing: 14) {
                     RoundedRectangle(cornerRadius: 14)
-                        .fill(selectedColor.gradient)
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    selectedColor.opacity(0.75),
+                                    selectedColor
+                                ]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
                         .frame(width: 54, height: 54)
                         .overlay {
                             Image(systemName: "paintpalette.fill")
