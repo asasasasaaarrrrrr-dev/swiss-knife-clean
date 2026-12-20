@@ -1,0 +1,110 @@
+
+name: Build Swiss Knife IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned IPA
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select and verify Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app
+
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+          echo "Selected Xcode:"
+          xcodebuild -version
+
+          echo "Available SDKs:"
+          xcodebuild -showsdks
+
+      - name: Find project and scheme
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PROJECT="Swiss Knife.xcodeproj"
+
+          if [ ! -d "$PROJECT" ]; then
+            echo "ERROR: Project not found: $PROJECT"
+            find . -maxdepth 3 -name "*.xcodeproj" -print
+            exit 1
+          fi
+
+          xcodebuild -list -project "$PROJECT"
+
+          SCHEME=$(
+            xcodebuild -list -json -project "$PROJECT" |
+            python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          schemes = data["project"].get("schemes", [])
+          if not schemes:
+              raise SystemExit("ERROR: No shared schemes found")
+          preferred = [s for s in schemes if s == "Swiss Knife"]
+          print(preferred[0] if preferred else schemes[0])
+          '
+          )
+
+          echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
+          echo "Selected scheme: $SCHEME"
+
+      - name: Build app
+        shell: bash
+        run: |
+          set -o pipefail
+
+          xcodebuild \
+            -project "Swiss Knife.xcodeproj" \
+            -scheme "${{ steps.project.outputs.scheme }}" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/SwissKnifeBuild" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APP_PATH="$RUNNER_TEMP/SwissKnifeBuild/Build/Products/Release-iphoneos"
+
+          APP=$(find "$APP_PATH" -maxdepth 1 -type d -name "*.app" | head -n 1)
+
+          if [ -z "$APP" ]; then
+            echo "ERROR: Built app not found"
+            exit 1
+          fi
+
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+
+          /usr/bin/zip -r SwissKnife-unsigned.ipa Payload
+          rm -rf Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwissKnife-unsigned-IPA
+          path: SwissKnife-unsigned.ipa
+          if-no-files-found: error
