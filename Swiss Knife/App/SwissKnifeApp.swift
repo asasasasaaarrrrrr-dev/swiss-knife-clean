@@ -1,29 +1,24 @@
-
-
-
-
-
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-
-
 let g_isunsupported: Bool = isunsupported()
 var weonadebugbuild_pjbweouttahereexclamationmark: Bool = false
-
-
 
 @main
 struct SwissKnifeApp: App {
     @StateObject private var mgr = SwissKnifeManager.shared
     @Environment(\.scenePhase) private var scenePhase
-    
+
     @AppStorage("selectedMethod") private var selectedMethod: method = .hybrid
     @AppStorage("keepAlive") private var keepalive: Bool = false
     @AppStorage("logsdisplaymode") private var logsdisplaymode: logsdisplaymode = .toolbar
     @AppStorage("selectedAppLanguage") private var selectedAppLanguage: String = ""
-    
+
+    // Глобальный акцентный цвет
+    @AppStorage(AccentColorStore.storageKey)
+    private var customAccentHex: String = AccentColorStore.defaultHex
+
     init() {
         AppLocalization.bootstrap()
 
@@ -38,17 +33,16 @@ struct SwissKnifeApp: App {
         }
 
         globallogger.capture()
-
-
         AirliftLoggerBridge.shared.setup()
     }
-    
+
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .id(selectedAppLanguage)
                 .environment(\.locale, Locale(identifier: AppLocalization.selectedLanguageCode))
                 .environmentObject(mgr)
+                .tint(AccentColorStore.color(from: customAccentHex))
                 .overlay {
                     if mgr.showrespring {
                         RespringView()
@@ -65,15 +59,12 @@ struct SwissKnifeApp: App {
                 .onOpenURL { url in
                     handleIncomingFile(url)
                 }
-
                 .onChange(of: scenePhase) { newPhase in
                     handleScenePhaseChange(newPhase)
                 }
         }
     }
 }
-
-
 
 private extension SwissKnifeApp {
     var logsSheetBinding: Binding<Bool> {
@@ -143,7 +134,11 @@ private extension SwissKnifeApp {
         let ext = url.pathExtension.lowercased()
         if ext == "passthm" || ext == "tendies" {
             let accessing = url.startAccessingSecurityScopedResource()
-            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            defer {
+                if accessing {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
 
             let documentsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
             let destinationURL = documentsDir.appendingPathComponent(url.lastPathComponent)
@@ -171,14 +166,10 @@ private extension SwissKnifeApp {
     }
 }
 
-
-
 extension UIDocumentPickerViewController {
     @objc func fix_init(forOpeningContentTypes contentTypes: [UTType], asCopy: Bool) -> UIDocumentPickerViewController {
         return fix_init(forOpeningContentTypes: contentTypes, asCopy: true)
     }
 }
-
-
 
 extension String: @retroactive Error {}
