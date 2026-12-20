@@ -1,3 +1,4 @@
+
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -68,6 +69,28 @@ struct SettingsView: View {
     private var aboutSection: some View {
         Section {
             AppInfoCell()
+
+            NavigationLink {
+                AppearanceSettingsView()
+            } label: {
+                Label {
+                    Text("Цвет оформления")
+                } icon: {
+                    Image(systemName: "paintpalette.fill")
+                        .foregroundColor(.purple)
+                }
+            }
+
+            NavigationLink {
+                ChangelogView()
+            } label: {
+                Label {
+                    Text("История изменений")
+                } icon: {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .foregroundColor(.blue)
+                }
+            }
         } header: {
             HeaderLabel(text: "О программе", icon: "info.circle")
         }
@@ -280,7 +303,9 @@ struct SettingsView: View {
                 if let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first {
                     let dest = docs.appendingPathComponent("kernelcache")
                     do {
-                        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                        if fm.fileExists(atPath: dest.path) {
+                            try fm.removeItem(at: dest)
+                        }
                         try fm.copyItem(at: url, to: dest)
                         ok = dlkcache()
                     } catch {
