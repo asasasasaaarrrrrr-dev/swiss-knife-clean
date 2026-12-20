@@ -14,16 +14,27 @@ permissions:
 jobs:
   build:
     name: Build unsigned IPA
-    runs-on: macos-15
+    runs-on: macos-26
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode
+      - name: Select and verify Xcode
+        shell: bash
         run: |
+          set -euo pipefail
+
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app
+
           sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+          echo "Selected Xcode:"
           xcodebuild -version
+
+          echo "Available SDKs:"
+          xcodebuild -showsdks
 
       - name: Find project and scheme
         id: project
@@ -34,12 +45,10 @@ jobs:
           PROJECT="Swiss Knife.xcodeproj"
 
           if [ ! -d "$PROJECT" ]; then
-            echo "ERROR: $PROJECT not found"
+            echo "ERROR: Project not found: $PROJECT"
             find . -maxdepth 3 -name "*.xcodeproj" -print
             exit 1
           fi
-
-          echo "Project found: $PROJECT"
 
           xcodebuild -list -project "$PROJECT"
 
@@ -60,6 +69,7 @@ jobs:
           echo "Selected scheme: $SCHEME"
 
       - name: Build app
+        shell: bash
         run: |
           set -o pipefail
 
@@ -73,22 +83,23 @@ jobs:
             build
 
       - name: Package IPA
+        shell: bash
         run: |
           set -euo pipefail
 
           APP_PATH="$RUNNER_TEMP/SwissKnifeBuild/Build/Products/Release-iphoneos"
 
-          APP=$(find "$APP_PATH" -maxdepth 1 -name "*.app" -type d | head -n 1)
+          APP=$(find "$APP_PATH" -maxdepth 1 -type d -name "*.app" | head -n 1)
 
           if [ -z "$APP" ]; then
-            echo "ERROR: Built .app not found"
+            echo "ERROR: Built app not found"
             exit 1
           fi
 
           mkdir -p Payload
           cp -R "$APP" Payload/
 
-          zip -r SwissKnife-unsigned.ipa Payload
+          /usr/bin/zip -r SwissKnife-unsigned.ipa Payload
           rm -rf Payload
 
       - name: Upload IPA
