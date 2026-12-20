@@ -65,6 +65,12 @@ struct PasscodeAdaptivePalette {
     var hudBorder: Color { isDark ? Color.white.opacity(0.18) : Color.black.opacity(0.10) }
 }
 
+// Kept outside the generic SwiftUI View to avoid triggering a Swift compiler
+// SIL optimizer crash while synthesizing the nested reference type's deinitializer.
+private final class PasscodeSelectionHapticHolder {
+    let generator = UISelectionFeedbackGenerator()
+}
+
 struct PasscodeFrostedElasticCapsuleButton<LabelContent: View>: View {
     let isDark: Bool
     var tintColor: Color? = nil
@@ -79,10 +85,7 @@ struct PasscodeFrostedElasticCapsuleButton<LabelContent: View>: View {
 
     @State var isPressed: Bool = false
     @State var dragOffset: CGSize = .zero
-    final class SelectionHapticHolder {
-        let generator = UISelectionFeedbackGenerator()
-    }
-    @State var selectionHapticHolder = SelectionHapticHolder()
+    @State private var selectionHapticHolder = PasscodeSelectionHapticHolder()
 
     var physics: (scaleX: CGFloat, scaleY: CGFloat, anchor: UnitPoint, offset: CGSize) {
         guard isPressed && !isDisabled else {
