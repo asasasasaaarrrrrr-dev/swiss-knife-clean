@@ -66,6 +66,8 @@ struct SettingsView: View {
         .navigationViewStyle(.stack)
     }
 
+    // MARK: - About
+
     private var aboutSection: some View {
         Section {
             AppInfoCell()
@@ -96,6 +98,8 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Exploit Method
+
     private var exploitMethodSection: some View {
         Section {
             Picker("", selection: $selectedMethod) {
@@ -112,6 +116,8 @@ struct SettingsView: View {
                 .foregroundColor(.secondary)
         }
     }
+
+    // MARK: - Kernelcache
 
     private var kernelcacheSection: some View {
         Section {
@@ -141,7 +147,9 @@ struct SettingsView: View {
                 .disabled(dlingkcache || importingkcache)
 
                 Button {
-                    withAnimation { showkcachetips.toggle() }
+                    withAnimation {
+                        showkcachetips.toggle()
+                    }
                 } label: {
                     ActionRowLabel(
                         title: showkcachetips ? "Скрыть подсказку" : "Инструкция по ручной выгрузке",
@@ -156,9 +164,18 @@ struct SettingsView: View {
                         isError: kcacheErrorMessage != nil,
                         errorMessage: kcacheErrorMessage,
                         isActive: dlingkcache || importingkcache,
-                        onDismiss: { kcacheErrorMessage = nil }
+                        onDismiss: {
+                            kcacheErrorMessage = nil
+                        }
                     )
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowInsets(
+                        EdgeInsets(
+                            top: 8,
+                            leading: 16,
+                            bottom: 8,
+                            trailing: 16
+                        )
+                    )
                 }
             } else {
                 ActionRowLabel(
@@ -173,7 +190,9 @@ struct SettingsView: View {
                         title: "Сбросить Kernelcache?",
                         body: "Все загруженные смещения и кэш ядра будут удалены. Потребуется повторная инициализация.",
                         actionLabel: "Удалить",
-                        action: { clearKcacheData() }
+                        action: {
+                            clearKcacheData()
+                        }
                     )
                 } label: {
                     ActionRowLabel(
@@ -185,7 +204,10 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            HeaderLabel(text: "Кэш ядра (Kernelcache)", icon: "cpu")
+            HeaderLabel(
+                text: "Кэш ядра (Kernelcache)",
+                icon: "cpu"
+            )
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if showkcachetips {
@@ -193,164 +215,276 @@ struct SettingsView: View {
                         .foregroundColor(.secondary)
                         .padding(.vertical, 2)
                 }
+
                 Text("Инструкция: наличие оффсетов ядра необходимо для прямого доступа к закрытым разделам системы.")
             }
         }
     }
 
+    // MARK: - Application Preferences
+
     private var applicationPreferencesSection: some View {
         Section {
-            Toggle("Работа в фоне (Keep Alive)", isOn: $keepAlive)
-            Toggle("Компактный вывод журнала (без разделителей)", isOn: $loggerNoBS)
+            Toggle(
+                "Работа в фоне (Keep Alive)",
+                isOn: $keepAlive
+            )
 
-            Picker("Отображение журнала", selection: $selectedlogdisplaymode) {
+            Toggle(
+                "Компактный вывод журнала (без разделителей)",
+                isOn: $loggerNoBS
+            )
+
+            Picker(
+                "Отображение журнала",
+                selection: $selectedlogdisplaymode
+            ) {
                 ForEach(logsdisplaymode.allCases, id: \.self) { mode in
                     Text(L(mode.rawValue)).tag(mode)
                 }
             }
             .pickerStyle(.menu)
         } header: {
-            HeaderLabel(text: "Приложение", icon: "gearshape")
+            HeaderLabel(
+                text: "Приложение",
+                icon: "gearshape"
+            )
         } footer: {
             Text("Инструкция: фоновый режим удерживает активные соединения эксплойта после сворачивания программы.")
         }
     }
 
+    // MARK: - File Manager Preferences
+
     private var fileManagerPreferencesSection: some View {
         Section {
-            Picker("Отображение названий программ", selection: $selectedFMAppsDisplayMode) {
+            Picker(
+                "Отображение названий программ",
+                selection: $selectedFMAppsDisplayMode
+            ) {
                 ForEach(fmAppsDisplayMode.allCases, id: \.self) { mode in
                     Text(L(mode.rawValue)).tag(mode)
                 }
             }
             .pickerStyle(.menu)
 
-            Toggle("Рекурсивный поиск в проводнике", isOn: $fmRecursiveSearch)
-            Toggle("Отображать проводник в нижней панели", isOn: $showFMInTabs)
+            Toggle(
+                "Рекурсивный поиск в проводнике",
+                isOn: $fmRecursiveSearch
+            )
+
+            Toggle(
+                "Отображать проводник в нижней панели",
+                isOn: $showFMInTabs
+            )
         } header: {
-            HeaderLabel(text: "Файловый менеджер", icon: "folder")
+            HeaderLabel(
+                text: "Файловый менеджер",
+                icon: "folder"
+            )
         }
     }
+
+    // MARK: - Remote Call
 
     private var remoteCallSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 12) {
-                Toggle("Кэшировать примитивы KRW (Stash)", isOn: $stashKRW)
-                Toggle("Удерживать вызовы SpringBoard (iOS 16)", isOn: $keepSpringBoardRemoteCallAliveIOS16)
+                Toggle(
+                    "Кэшировать примитивы KRW (Stash)",
+                    isOn: $stashKRW
+                )
+
+                Toggle(
+                    "Удерживать вызовы SpringBoard (iOS 16)",
+                    isOn: $keepSpringBoardRemoteCallAliveIOS16
+                )
 
                 Button {
                     stashKRWPipeline()
                 } label: {
                     ActionRowLabel(
-                        title: stashingKRWNow ? "Кэширование в launchd..." : "Отправить примитивы в launchd сейчас",
+                        title: stashingKRWNow
+                            ? "Кэширование в launchd..."
+                            : "Отправить примитивы в launchd сейчас",
                         systemImage: "tray.and.arrow.down.fill",
                         tint: .teal,
                         isBusy: stashingKRWNow
                     )
                 }
-                .disabled(!mgr.dsready || mgr.rcrunning || stashingKRWNow)
+                .disabled(
+                    !mgr.dsready ||
+                    mgr.rcrunning ||
+                    stashingKRWNow
+                )
 
-                Toggle("Разрешить больше 10 иконок в Dock", isOn: $rcDockUnlimited)
+                Toggle(
+                    "Разрешить больше 10 иконок в Dock",
+                    isOn: $rcDockUnlimited
+                )
             }
             .padding(.vertical, 4)
         } header: {
-            HeaderLabel(text: "Системные инъекции (RemoteCall)", icon: "syringe")
+            HeaderLabel(
+                text: "Системные инъекции (RemoteCall)",
+                icon: "syringe"
+            )
         } footer: {
             Text("Инструкция: функции прямого вызова системных демонов через launchd.")
         }
     }
 
+    // MARK: - Kernelcache Pipeline
+
     private func fetchKernelcachePipeline() {
         guard !dlingkcache else { return }
+
         dlingkcache = true
         kcacheErrorMessage = nil
 
         DispatchQueue.global(qos: .userInitiated).async {
             let fetched = fetchkcache()
+
             if fetched {
                 let dlkc = dlkcache()
+
                 DispatchQueue.main.async {
                     self.mgr.hasOffsets = dlkc
                     self.dlingkcache = false
+
                     if !dlkc {
-                        self.kcacheErrorMessage = L("Не удалось извлечь смещения из кэша")
+                        self.kcacheErrorMessage = L(
+                            "Не удалось извлечь смещения из кэша"
+                        )
                     }
                 }
+
                 return
             }
+
             DispatchQueue.main.async {
                 self.mgr.hasOffsets = false
                 self.dlingkcache = false
-                self.kcacheErrorMessage = L("Ошибка загрузки файла Kernelcache")
+                self.kcacheErrorMessage = L(
+                    "Ошибка загрузки файла Kernelcache"
+                )
             }
         }
     }
 
-    private func handleKernelcacheImport(result: Result<[URL], Error>) {
+    // MARK: - Kernelcache Import
+
+    private func handleKernelcacheImport(
+        result: Result<[URL], Error>
+    ) {
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }
+
             importingkcache = true
             kcacheErrorMessage = nil
 
             DispatchQueue.global(qos: .userInitiated).async {
                 var ok = false
-                let shouldStopAccess = url.startAccessingSecurityScopedResource()
+
+                let shouldStopAccess =
+                    url.startAccessingSecurityScopedResource()
+
                 defer {
-                    if shouldStopAccess { url.stopAccessingSecurityScopedResource() }
+                    if shouldStopAccess {
+                        url.stopAccessingSecurityScopedResource()
+                    }
                 }
+
                 let fm = FileManager.default
-                if let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first {
+
+                if let docs = fm.urls(
+                    for: .documentDirectory,
+                    in: .userDomainMask
+                ).first {
                     let dest = docs.appendingPathComponent("kernelcache")
+
                     do {
                         if fm.fileExists(atPath: dest.path) {
                             try fm.removeItem(at: dest)
                         }
+
                         try fm.copyItem(at: url, to: dest)
                         ok = dlkcache()
                     } catch {
                         ok = false
                     }
                 }
+
                 DispatchQueue.main.async {
                     self.mgr.hasOffsets = ok
                     self.importingkcache = false
+
                     if !ok {
-                        self.kcacheErrorMessage = L("Ошибка обработки импортированного файла")
+                        self.kcacheErrorMessage = L(
+                            "Ошибка обработки импортированного файла"
+                        )
                     }
                 }
             }
+
         case .failure(let error):
             kcacheErrorMessage = error.localizedDescription
         }
     }
 
+    // MARK: - Stash KRW
+
     private func stashKRWPipeline() {
         guard !stashingKRWNow else { return }
+
         stashingKRWNow = true
 
         mgr.stashKRWToLaunchd { success in
             self.stashingKRWNow = false
+
             Alertinator.shared.alert(
                 title: success ? "Успешно" : "Ошибка",
-                body: success ? "Примитивы KRW успешно зафиксированы в launchd." : (self.mgr.rcLastError ?? "Неизвестная ошибка инъекции"),
+                body: success
+                    ? "Примитивы KRW успешно зафиксированы в launchd."
+                    : (self.mgr.rcLastError ?? "Неизвестная ошибка инъекции"),
                 actionLabel: "ОК",
                 action: {}
             )
         }
     }
 
+    // MARK: - Clear Kernelcache
+
     private func clearKcacheData() {
         let fm = FileManager.default
-        UserDefaults.standard.removeObject(forKey: "swissknife.kernelcache_path")
-        UserDefaults.standard.removeObject(forKey: "swissknife.kernelcache_size")
-        UserDefaults.standard.removeObject(forKey: "lara.kernelcache_path")
-        UserDefaults.standard.removeObject(forKey: "lara.kernelcache_size")
 
-        if let docsPath = fm.urls(for: .documentDirectory, in: .userDomainMask).first {
-            let kernelcacheDocPath = docsPath.appendingPathComponent("kernelcache")
+        UserDefaults.standard.removeObject(
+            forKey: "swissknife.kernelcache_path"
+        )
+
+        UserDefaults.standard.removeObject(
+            forKey: "swissknife.kernelcache_size"
+        )
+
+        UserDefaults.standard.removeObject(
+            forKey: "lara.kernelcache_path"
+        )
+
+        UserDefaults.standard.removeObject(
+            forKey: "lara.kernelcache_size"
+        )
+
+        if let docsPath = fm.urls(
+            for: .documentDirectory,
+            in: .userDomainMask
+        ).first {
+            let kernelcacheDocPath =
+                docsPath.appendingPathComponent("kernelcache")
+
             try? fm.removeItem(at: kernelcacheDocPath)
         }
+
         mgr.hasOffsets = false
         kcacheErrorMessage = nil
     }
