@@ -225,6 +225,23 @@ struct SettingsView: View {
 
     private var applicationPreferencesSection: some View {
         Section {
+            NavigationLink {
+                AppLockSettingsView()
+            } label: {
+                Label {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Блокировка приложения")
+
+                        Text("PIN-код и Face ID / Touch ID")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "lock.shield.fill")
+                        .foregroundColor(.blue)
+                }
+            }
+
             Toggle(
                 "Работа в фоне (Keep Alive)",
                 isOn: $keepAlive
@@ -263,7 +280,7 @@ struct SettingsView: View {
                 selection: $selectedFMAppsDisplayMode
             ) {
                 ForEach(fmAppsDisplayMode.allCases, id: \.self) { mode in
-                    Text(L(mode.rawValue)).tag(mode)
+                    Text(mode.rawValue).tag(mode)
                 }
             }
             .pickerStyle(.menu)

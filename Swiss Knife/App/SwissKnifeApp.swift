@@ -1,3 +1,4 @@
+
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -8,6 +9,8 @@ var weonadebugbuild_pjbweouttahereexclamationmark: Bool = false
 @main
 struct SwissKnifeApp: App {
     @StateObject private var mgr = SwissKnifeManager.shared
+    @StateObject private var appLock = AppLockManager.shared
+
     @Environment(\.scenePhase) private var scenePhase
 
     @AppStorage("selectedMethod") private var selectedMethod: method = .hybrid
@@ -38,30 +41,42 @@ struct SwissKnifeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .id(selectedAppLanguage)
-                .environment(\.locale, Locale(identifier: AppLocalization.selectedLanguageCode))
-                .environmentObject(mgr)
-                .tint(AccentColorStore.color(from: customAccentHex))
-                .overlay {
-                    if mgr.showrespring {
-                        RespringView()
-                            .brightness(-1.0)
-                            .ignoresSafeArea()
+            ZStack {
+                ContentView()
+                    .id(selectedAppLanguage)
+                    .environment(\.locale, Locale(identifier: AppLocalization.selectedLanguageCode))
+                    .environmentObject(mgr)
+                    .tint(AccentColorStore.color(from: customAccentHex))
+                    .overlay {
+                        if mgr.showrespring {
+                            RespringView()
+                                .brightness(-1.0)
+                                .ignoresSafeArea()
+                        }
                     }
+                    .sheet(isPresented: logsSheetBinding) {
+                        LogsView(logger: globallogger)
+                    }
+
+                // Экран блокировки Swiss Knife
+                if appLock.isLocked {
+                    AppLockView(manager: appLock)
+                        .environmentObject(mgr)
+                        .transition(.opacity)
+                        .zIndex(100)
                 }
-                .sheet(isPresented: logsSheetBinding) {
-                    LogsView(logger: globallogger)
-                }
-                .onAppear {
-                    initializeKernelSubsystems()
-                }
-                .onOpenURL { url in
-                    handleIncomingFile(url)
-                }
-                .onChange(of: scenePhase) { newPhase in
-                    handleScenePhaseChange(newPhase)
-                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: appLock.isLocked)
+            .onAppear {
+                appLock.lockForLaunchIfNeeded()
+                initializeKernelSubsystems()
+            }
+            .onOpenURL { url in
+                handleIncomingFile(url)
+            }
+            .onChange(of: scenePhase) { newPhase in
+                handleScenePhaseChange(newPhase)
+            }
         }
     }
 }
@@ -83,11 +98,18 @@ private extension SwissKnifeApp {
 
     func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
-        case .inactive, .background:
+        case .inactive:
+            globallogger.stopcapture()
+
+        case .background:
+            appLock.lockForBackgroundIfNeeded()
             handleBackgroundTransition()
             globallogger.stopcapture()
+
         case .active:
+            appLock.lockForLaunchIfNeeded()
             globallogger.capture()
+
         @unknown default:
             break
         }
@@ -95,14 +117,20 @@ private extension SwissKnifeApp {
 
     func handleBackgroundTransition() {
         guard mgr.rcready else { return }
-        let keepSpringBoardRemoteCallAlive = UserDefaults.standard.bool(forKey: "keepSpringBoardRemoteCallAliveIOS16")
+
+        let keepSpringBoardRemoteCallAlive = UserDefaults.standard.bool(
+            forKey: "keepSpringBoardRemoteCallAliveIOS16"
+        )
+
         if isIOS16() && keepSpringBoardRemoteCallAlive {
             return
         }
 
         var bgTask: UIBackgroundTaskIdentifier = .invalid
 
-        bgTask = UIApplication.shared.beginBackgroundTask(withName: "RemoteCallCleanup") {
+        bgTask = UIApplication.shared.beginBackgroundTask(
+            withName: "RemoteCallCleanup"
+        ) {
             endBackgroundTask(&bgTask)
         }
 
@@ -120,41 +148,70 @@ private extension SwissKnifeApp {
     func swizzleDocumentPicker() {
         guard let fixMethod = class_getInstanceMethod(
             UIDocumentPickerViewController.self,
-            #selector(UIDocumentPickerViewController.fix_init(forOpeningContentTypes:asCopy:))
+            #selector(
+                UIDocumentPickerViewController.fix_init(
+                    forOpeningContentTypes:asCopy:
+                )
+            )
         ),
         let origMethod = class_getInstanceMethod(
             UIDocumentPickerViewController.self,
-            #selector(UIDocumentPickerViewController.init(forOpeningContentTypes:asCopy:))
-        ) else { return }
+            #selector(
+                UIDocumentPickerViewController.init(
+                    forOpeningContentTypes:asCopy:
+                )
+            )
+        ) else {
+            return
+        }
 
         method_exchangeImplementations(origMethod, fixMethod)
     }
 
     func handleIncomingFile(_ url: URL) {
         let ext = url.pathExtension.lowercased()
+
         if ext == "passthm" || ext == "tendies" {
             let accessing = url.startAccessingSecurityScopedResource()
+
             defer {
                 if accessing {
                     url.stopAccessingSecurityScopedResource()
                 }
             }
 
-            let documentsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-            let destinationURL = documentsDir.appendingPathComponent(url.lastPathComponent)
+            let documentsDir = FileManager.default.urls(
+                for: .documentDirectory,
+                in: .userDomainMask
+            ).first!
+
+            let destinationURL = documentsDir.appendingPathComponent(
+                url.lastPathComponent
+            )
+
             try? FileManager.default.removeItem(at: destinationURL)
 
             do {
-                try FileManager.default.copyItem(at: url, to: destinationURL)
+                try FileManager.default.copyItem(
+                    at: url,
+                    to: destinationURL
+                )
+
                 NotificationCenter.default.post(
                     name: NSNotification.Name("SwissKnifeOpenImportedFile"),
                     object: destinationURL,
                     userInfo: ["type": ext]
                 )
             } catch {
-                // Fallback: read data directly and write to destination
                 if let data = try? Data(contentsOf: url), !data.isEmpty {
-                    try? data.write(to: destinationURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+                    try? data.write(
+                        to: destinationURL,
+                        options: [
+                            .atomic,
+                            .completeFileProtectionUnlessOpen
+                        ]
+                    )
+
                     NotificationCenter.default.post(
                         name: NSNotification.Name("SwissKnifeOpenImportedFile"),
                         object: destinationURL,
@@ -167,8 +224,14 @@ private extension SwissKnifeApp {
 }
 
 extension UIDocumentPickerViewController {
-    @objc func fix_init(forOpeningContentTypes contentTypes: [UTType], asCopy: Bool) -> UIDocumentPickerViewController {
-        return fix_init(forOpeningContentTypes: contentTypes, asCopy: true)
+    @objc func fix_init(
+        forOpeningContentTypes contentTypes: [UTType],
+        asCopy: Bool
+    ) -> UIDocumentPickerViewController {
+        return fix_init(
+            forOpeningContentTypes: contentTypes,
+            asCopy: true
+        )
     }
 }
 
