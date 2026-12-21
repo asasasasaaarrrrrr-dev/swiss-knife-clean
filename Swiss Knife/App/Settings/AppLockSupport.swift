@@ -66,19 +66,34 @@ final class AppLockManager: ObservableObject {
             kSecAttrAccount as String: keychainAccount
         ]
 
-        SecItemDelete(query as CFDictionary)
+        let updateAttributes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String:
+                kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        ]
 
-        var attributes = query
-        attributes[kSecValueData as String] = data
-        attributes[kSecAttrAccessible as String] =
-            kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-
-        let status = SecItemAdd(
-            attributes as CFDictionary,
-            nil
+        let updateStatus = SecItemUpdate(
+            query as CFDictionary,
+            updateAttributes as CFDictionary
         )
 
-        return status == errSecSuccess
+        if updateStatus == errSecSuccess {
+            return true
+        }
+
+        guard updateStatus == errSecItemNotFound else {
+            return false
+        }
+
+        var addQuery = query
+        addQuery[kSecValueData as String] = data
+        addQuery[kSecAttrAccessible as String] =
+            kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+
+        return SecItemAdd(
+            addQuery as CFDictionary,
+            nil
+        ) == errSecSuccess
     }
 
     func verifyPIN(_ pin: String) -> Bool {
@@ -170,6 +185,25 @@ final class AppLockManager: ObservableObject {
             return "Touch ID"
         default:
             return "Биометрия"
+        }
+    }
+
+    var biometricSymbol: String {
+        let context = LAContext()
+        var error: NSError?
+
+        _ = context.canEvaluatePolicy(
+            .deviceOwnerAuthenticationWithBiometrics,
+            error: &error
+        )
+
+        switch context.biometryType {
+        case .faceID:
+            return "faceid"
+        case .touchID:
+            return "touchid"
+        default:
+            return "lock.fill"
         }
     }
 
@@ -309,7 +343,7 @@ struct AppLockView: View {
                         authenticateBiometrics()
                     } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: "faceid")
+                            Image(systemName: manager.biometricSymbol)
                                 .font(.system(size: 22))
 
                             Text(
